@@ -11,7 +11,7 @@ pip install pycraftide-lib
 Для разработки (из клона репозитория):
 
 ```bash
-git clone https://github.com/<your-github-username>/PyCraftIDE_Lib.git
+git clone https://github.com/Goncat200/PyCraftIDE_Lib.git
 cd PyCraftIDE_Lib
 pip install -e .[test]
 ```

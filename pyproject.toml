@@ -28,10 +28,9 @@ license = { file = "LICENSE.txt" }
 
 keywords = ["pycraftide", "ide", "library"]
 
-# TODO: укажите ваше имя и email
-authors = [{ name = "Gonkat", email = "your-email@example.com" }]
+authors = [{ name = "Goncat200", email = "gonkat200@mail.ru" }]
 
-maintainers = [{ name = "Gonkat", email = "your-email@example.com" }]
+maintainers = [{ name = "Goncat200", email = "gonkat200@mail.ru" }]
 
 # Список допустимых классификаторов: https://pypi.org/classifiers/
 classifiers = [
@@ -58,11 +57,10 @@ dependencies = []
 dev = ["check-manifest"]
 test = ["coverage", "pytest"]
 
-# TODO: замените <your-github-username> на ваш ник на GitHub
 [project.urls]
-"Homepage" = "https://github.com/<your-github-username>/PyCraftIDE_Lib"
-"Bug Reports" = "https://github.com/<your-github-username>/PyCraftIDE_Lib/issues"
-"Source" = "https://github.com/<your-github-username>/PyCraftIDE_Lib"
+"Homepage" = "https://github.com/Goncat200/PyCraftIDE_Lib"
+"Bug Reports" = "https://github.com/Goncat200/PyCraftIDE_Lib/issues"
+"Source" = "https://github.com/Goncat200/PyCraftIDE_Lib"
 
 # Консольная команда `pycraftide`, вызывающая функцию main из пакета
 [project.scripts]
