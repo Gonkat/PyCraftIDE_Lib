@@ -58,9 +58,9 @@ dev = ["check-manifest"]
 test = ["coverage", "pytest"]
 
 [project.urls]
-"Homepage" = "https://github.com/Goncat200/PyCraftIDE_Lib"
-"Bug Reports" = "https://github.com/Goncat200/PyCraftIDE_Lib/issues"
-"Source" = "https://github.com/Goncat200/PyCraftIDE_Lib"
+"Homepage" = "https://github.com/Gonkat/PyCraftIDE_Lib"
+"Bug Reports" = "https://github.com/Gonkat/PyCraftIDE_Lib/issues"
+"Source" = "https://github.com/Gonkat/PyCraftIDE_Lib"
 
 # Консольная команда `pycraftide`, вызывающая функцию main из пакета
 [project.scripts]
