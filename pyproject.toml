@@ -1,0 +1,74 @@
+# Guide (user-friendly):
+# https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
+
+# Specification (technical, formal):
+# https://packaging.python.org/en/latest/specifications/pyproject-toml/
+
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+# Имя дистрибутива на PyPI: pip install pycraftide-lib
+# (PyPI нормализует регистр и подчёркивания, поэтому PyCraftIDE_Lib == pycraftide-lib)
+name = "pycraftide-lib"
+
+# Версии должны соответствовать PEP 440. Схема — SemVer: MAJOR.MINOR.PATCH
+version = "0.1.0"
+
+description = "Core library for PyCraftIDE"
+
+readme = "README.md"
+
+requires-python = ">=3.9"
+
+license = { file = "LICENSE.txt" }
+
+keywords = ["pycraftide", "ide", "library"]
+
+# TODO: укажите ваше имя и email
+authors = [{ name = "Gonkat", email = "your-email@example.com" }]
+
+maintainers = [{ name = "Gonkat", email = "your-email@example.com" }]
+
+# Список допустимых классификаторов: https://pypi.org/classifiers/
+classifiers = [
+  "Development Status :: 3 - Alpha",
+
+  "Intended Audience :: Developers",
+  "Topic :: Software Development :: Libraries",
+
+  "License :: OSI Approved :: MIT License",
+
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3 :: Only",
+]
+
+# Зависимости, которые pip установит вместе с вашей библиотекой
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["check-manifest"]
+test = ["coverage", "pytest"]
+
+# TODO: замените <your-github-username> на ваш ник на GitHub
+[project.urls]
+"Homepage" = "https://github.com/<your-github-username>/PyCraftIDE_Lib"
+"Bug Reports" = "https://github.com/<your-github-username>/PyCraftIDE_Lib/issues"
+"Source" = "https://github.com/<your-github-username>/PyCraftIDE_Lib"
+
+# Консольная команда `pycraftide`, вызывающая функцию main из пакета
+[project.scripts]
+pycraftide = "pycraftide_lib:main"
+
+
+[tool.setuptools]
+# Data-файлы, включаемые в пакет
+package-data = { "pycraftide_lib" = ["*.dat"] }
