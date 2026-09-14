@@ -1,24 +1,32 @@
-# Guide (user-friendly):
+# ============================================================
+# PyCraftIDE_Lib — Python package configuration
+# ============================================================
+#
+# User guide:
 # https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
-
-# Specification (technical, formal):
+#
+# Specification:
 # https://packaging.python.org/en/latest/specifications/pyproject-toml/
-
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 
+# ============================================================
+# Project metadata
+# ============================================================
+
 [project]
-# Имя дистрибутива на PyPI: pip install pycraftide-lib
-# (PyPI нормализует регистр и подчёркивания, поэтому PyCraftIDE_Lib == pycraftide-lib)
+
+# PyPI / pip package name:
+# pip install pycraftide-lib
 name = "pycraftide-lib"
 
-# Версии должны соответствовать PEP 440. Схема — SemVer: MAJOR.MINOR.PATCH
+# PEP 440-compatible version
 version = "0.1.0"
 
-description = "Core library for PyCraftIDE"
+description = "Python API for controlling Minecraft through PyCraftIDE"
 
 readme = "README.md"
 
@@ -26,47 +34,106 @@ requires-python = ">=3.9"
 
 license = { file = "LICENSE.txt" }
 
-keywords = ["pycraftide", "ide", "library"]
-
-authors = [{ name = "Goncat200", email = "gonkat200@mail.ru" }]
-
-maintainers = [{ name = "Goncat200", email = "gonkat200@mail.ru" }]
-
-# Список допустимых классификаторов: https://pypi.org/classifiers/
-classifiers = [
-  "Development Status :: 3 - Alpha",
-
-  "Intended Audience :: Developers",
-  "Topic :: Software Development :: Libraries",
-
-  "License :: OSI Approved :: MIT License",
-
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "Programming Language :: Python :: 3 :: Only",
+authors = [
+    { name = "Goncat200", email = "gonkat200@mail.ru" }
 ]
 
-# Зависимости, которые pip установит вместе с вашей библиотекой
+maintainers = [
+    { name = "Goncat200", email = "gonkat200@mail.ru" }
+]
+
+keywords = [
+    "minecraft",
+    "pycraft",
+    "pycraftide",
+    "minecraft-api",
+    "minecraft-python",
+    "automation",
+    "modding"
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries",
+
+    "License :: OSI Approved :: MIT License",
+
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
+]
+
+# Runtime dependencies
 dependencies = []
 
+
+# ============================================================
+# Optional dependencies
+# ============================================================
+
 [project.optional-dependencies]
-dev = ["check-manifest"]
-test = ["coverage", "pytest"]
+
+# Development tools
+dev = [
+    "check-manifest",
+]
+
+# Testing tools
+test = [
+    "coverage",
+    "pytest",
+]
+
+
+# ============================================================
+# Project links
+# ============================================================
 
 [project.urls]
-"Homepage" = "https://github.com/Gonkat/PyCraftIDE_Lib"
-"Bug Reports" = "https://github.com/Gonkat/PyCraftIDE_Lib/issues"
-"Source" = "https://github.com/Gonkat/PyCraftIDE_Lib"
 
-# Консольная команда `pycraftide`, вызывающая функцию main из пакета
+Homepage = "https://github.com/Gonkat/PyCraftIDE_Lib"
+Repository = "https://github.com/Gonkat/PyCraftIDE_Lib"
+Issues = "https://github.com/Gonkat/PyCraftIDE_Lib/issues"
+Changelog = "https://github.com/Gonkat/PyCraftIDE_Lib/blob/main/CHANGELOG.md"
+
+
+# ============================================================
+# Command-line interface
+# ============================================================
+
+# Allows:
+#     pycraftide
+#
+# which calls:
+#     pycraftide_lib.main()
+
 [project.scripts]
+
 pycraftide = "pycraftide_lib:main"
 
 
+# ============================================================
+# Setuptools configuration
+# ============================================================
+
 [tool.setuptools]
-# Data-файлы, включаемые в пакет
-package-data = { "pycraftide_lib" = ["*.dat"] }
+
+# src-layout package root
+package-dir = {"" = "src"}
+
+# Install a top-level compatibility module for old imports:
+#     from craftcode_api import MinecraftAPI
+py-modules = ["craftcode_api"]
+
+# Include the actual package itself
+packages = ["pycraftide_lib"]
+
+# Include non-Python data files from the package
+package-data = { pycraftide_lib = ["*.dat"] }
