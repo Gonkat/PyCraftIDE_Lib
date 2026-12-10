@@ -71,6 +71,53 @@ mc.sendChat("Привет!")
 
 Отправляет сообщение в чат.
 
+### Чат как `input()`
+
+Самый простой способ получить ответ игрока:
+
+```python
+chat = mc.chat()
+
+name = chat.read("Напишите ваше имя", timeout=60)
+if name:
+    mc.sendChat(f"Привет, {name}!")
+
+chat.stop()
+```
+
+`read()` отправляет подсказку в чат и ждёт следующее сообщение игрока.
+Возвращает текст или `None`, если время вышло.
+
+### Несколько ожиданий одновременно
+
+Можно ждать разные сообщения параллельно и продолжать работу:
+
+```python
+chat = mc.chat()
+
+steve = chat.wait(player="Steve")
+alex  = chat.wait(player="Alex", contains="да")
+
+mc.buildFloor(-5, 63, -5, 5, 5, "stone")   # выполняется сразу
+
+print(steve.get(timeout=60))   # ChatEvent или None
+print(alex.get(timeout=60))
+
+chat.stop()
+```
+
+Другие фильтры: `players`, `pattern` (регулярное выражение), `category`
+(`"player"` по умолчанию, `None` — все категории).
+
+Можно повесить обработчик:
+
+```python
+chat.on_message(lambda event: print("чат:", event.message), contains="дом")
+```
+
+Обработчик работает в фоновом потоке. Не делай в нём долгую работу.
+В одном скрипте используй только один `mc.chat()`.
+
 ### Блоки
 
 ```python

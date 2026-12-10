@@ -19,6 +19,8 @@ from .craftcode_api import (
     BlockEntry,
     GuideMeta,
     ChatEvent,
+    ChatFuture,
+    ChatListener,
     # exceptions
     MinecraftAPIError,
     APIConnectionError,
@@ -26,7 +28,7 @@ from .craftcode_api import (
     GuideError,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.1.3"
 
 __all__ = [
     "MinecraftAPI",
@@ -37,6 +39,8 @@ __all__ = [
     "BlockEntry",
     "GuideMeta",
     "ChatEvent",
+    "ChatFuture",
+    "ChatListener",
     "MinecraftAPIError",
     "APIConnectionError",
     "CommandError",

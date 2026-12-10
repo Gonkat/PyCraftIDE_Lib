@@ -62,7 +62,18 @@ except APIConnectionError as e:
   — как `print()`; без `player` — бродкаст всем.
 - `sendTitle(player, title, subtitle="")`
 
-### Чат — чтение событий
+### Чат — простой фоновый слушатель
+- `mc.chat(poll_interval=0.2, category=None, history=200) -> ChatListener`
+  — запускает фоновый поток чтения. В скрипте должен быть один такой объект.
+- `chat.read(prompt=None, timeout=30.0, **filters) -> Optional[str]`
+  — как `input()`: отправляет подсказку и ждёт сообщение игрока.
+- `chat.wait(player=None, players=None, contains=None, pattern=None, category="player") -> ChatFuture`
+  — не блокирует; `future.get(timeout)` возвращает `ChatEvent` или `None`.
+  Несколько таких ожиданий работают параллельно.
+- `chat.on_message(callback, **filters)` — колбэк в фоновом потоке.
+- `chat.stop()` / `with mc.chat() as chat:` — остановить поток.
+
+### Чат — чтение событий (старое, синхронное)
 - `getChatEvents(category=None, player=None, players=None, contains=None, pattern=None, since=None, consume=True) -> List[ChatEvent]`
 - `clearChatEvents(category=None)`
 - `waitForChat(player=None, players=None, contains=None, pattern=None, timeout=30.0, poll_interval=0.4) -> Optional[ChatEvent]` — **блокирующий**, только категория `"player"`.
@@ -169,8 +180,11 @@ Event dict плиты: `timestamp, player ("<name>"/"mob"/"item"/""), x, y, z, b
 
 ## Правила, о которых AI часто забывает
 
-- Все `waitFor*` / `on*` / `watch*` — **синхронные блокирующие** poll-loop'ы
-  (наивный `time.sleep`-поллинг), не asyncio и не колбэки в фоновом потоке.
+- Все `waitFor*` / `on*` / `watch*` — **синхронные блокирующие** poll-loop'ы.
+  Исключение: `mc.chat()` запускает настоящий фоновый поток, его
+  `wait()`/`read()` можно использовать параллельно.
+- Не смешивай `mc.chat()` с `getChatEvents`/`waitForChat`: они делят одну
+  очередь событий и будут забирать сообщения друг у друга.
 - Плиты ≠ кнопки: разная механика активации, разные методы.
 - `setBlock`/`fill`/`buildSphere` и т.п. принимают блок **последним**
   позиционным/именованным аргументом, координаты — первыми.

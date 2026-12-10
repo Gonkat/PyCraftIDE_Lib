@@ -73,9 +73,11 @@ craftcode_api.py  —  Python-клиент для PyCraft мода
 """
 
 import json
+import threading
 import time
 import urllib.request
 import urllib.error
+from collections import deque
 from dataclasses import dataclass
 from typing import Callable, List, Optional
 
@@ -225,6 +227,242 @@ class ChatEvent:
     def __repr__(self):
         tail = f" /{self.command}" if self.command else f" {self.message!r}"
         return f"ChatEvent({self.category} {self.source}{tail})"
+
+
+class ChatFuture:
+    """A pending chat wait returned by :meth:`ChatListener.wait`.
+
+    Usage::
+
+        future = chat.wait(player="Steve")
+        # Do other work here.
+        event = future.get(timeout=30)   # ChatEvent or None
+    """
+
+    def __init__(self):
+        self._event = threading.Event()
+        self._value = None
+        self._cancelled = False
+
+    def get(self, timeout: Optional[float] = None) -> Optional["ChatEvent"]:
+        """Block until the message arrives. Returns None on timeout.
+
+        A timeout also ends the wait: the listener stops checking this future.
+        """
+        if self._event.wait(timeout):
+            return self._value
+        self.cancel()
+        return None
+
+    def done(self) -> bool:
+        """True when the message arrived or the wait was cancelled."""
+        return self._event.is_set()
+
+    def cancel(self):
+        """Stop waiting. A pending ``get()`` returns None."""
+        self._cancelled = True
+        self._event.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancelled
+
+    def _set(self, event: "ChatEvent"):
+        self._value = event
+        self._event.set()
+
+    def __repr__(self):
+        state = "done" if self.done() else "waiting"
+        return f"ChatFuture({state})"
+
+
+class ChatListener:
+    """Background chat reader for simple, input()-style scripts.
+
+    Basic use (blocks like ``input``)::
+
+        chat = mc.chat()
+        text = chat.read("Напишите имя")     # sends the prompt and waits
+        print("Ответ:", text)
+
+    Wait for several different messages at the same time::
+
+        chat = mc.chat()
+        steve = chat.wait(player="Steve")
+        alex  = chat.wait(player="Alex", contains="да")
+
+        mc.buildHouse(...)                   # runs while both waits are active
+
+        print(steve.get(timeout=60))
+        print(alex.get(timeout=60))
+        chat.stop()
+
+    Filter parameters (same names as :meth:`MinecraftAPI.getChatEvents`):
+    ``player``, ``players``, ``contains``, ``pattern``, ``category``.
+    Default category is ``"player"``. Use ``category=None`` for all
+    categories.
+
+    Only one ``mc.chat()`` object should read the queue at a time. Do not mix
+    it with ``getChatEvents``/``waitForChat`` in the same script.
+    """
+
+    def __init__(self, api: "MinecraftAPI", *, poll_interval: float = 0.2,
+                 category: Optional[str] = None, history: int = 200):
+        self._api = api
+        self._poll = max(0.05, float(poll_interval))
+        self._category = category
+        self._inbox = deque(maxlen=max(1, int(history)))
+        self._waiters = []
+        self._handlers = []
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self.last_error = None
+        self._thread = threading.Thread(target=self._run, name="PyCraftChat", daemon=True)
+        self._thread.start()
+
+    # ── Public API ────────────────────────────────────────────────────────
+
+    def wait(self, *, player: Optional[str] = None,
+             players: Optional[List[str]] = None,
+             contains: Optional[str] = None,
+             pattern: Optional[str] = None,
+             category: Optional[str] = "player") -> ChatFuture:
+        """Start waiting for one message. Returns a :class:`ChatFuture`."""
+        filters = self._filters(player, players, contains, pattern, category)
+        future = ChatFuture()
+        with self._lock:
+            for event in list(self._inbox):
+                if self._matches(event, filters):
+                    self._inbox.remove(event)
+                    future._set(event)
+                    return future
+            self._waiters.append((filters, future))
+        return future
+
+    def read(self, prompt: Optional[str] = None, *, timeout: float = 30.0,
+             **filters) -> Optional[str]:
+        """Wait for the next chat message and return its text.
+
+        Like ``input(prompt)``: if ``prompt`` is given, it is sent to chat
+        first. Returns ``None`` when the timeout expires.
+        """
+        if prompt is not None:
+            self._api.sendChat(str(prompt))
+        event = self.wait(**filters).get(timeout)
+        return event.message if event is not None else None
+
+    def on_message(self, callback: Callable[[ChatEvent], None], *,
+                   player: Optional[str] = None,
+                   players: Optional[List[str]] = None,
+                   contains: Optional[str] = None,
+                   pattern: Optional[str] = None,
+                   category: Optional[str] = "player") -> "ChatListener":
+        """Call ``callback(event)`` for every matching message.
+
+        The callback runs in the listener thread. Keep it short, or start a
+        thread for long work.
+        """
+        filters = self._filters(player, players, contains, pattern, category)
+        with self._lock:
+            self._handlers.append((filters, callback))
+        return self
+
+    def stop(self):
+        """Stop the background thread. Safe to call more than once."""
+        self._stop.set()
+        if self._thread is not threading.current_thread():
+            self._thread.join(timeout=2.0)
+        with self._lock:
+            for _, future in self._waiters:
+                future.cancel()
+            self._waiters.clear()
+            self._handlers.clear()
+
+    close = stop
+
+    @property
+    def running(self) -> bool:
+        return self._thread.is_alive() and not self._stop.is_set()
+
+    def __enter__(self) -> "ChatListener":
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.stop()
+        return False
+
+    # ── Internals ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _filters(player, players, contains, pattern, category) -> dict:
+        return {
+            "player": player,
+            "players": list(players) if players is not None else None,
+            "contains": contains,
+            "pattern": pattern,
+            "category": category,
+        }
+
+    @staticmethod
+    def _matches(event: ChatEvent, filters: dict) -> bool:
+        category = filters.get("category")
+        if category is not None and event.category != category:
+            return False
+        player = filters.get("player")
+        if player is not None and event.player != player:
+            return False
+        players = filters.get("players")
+        if players is not None and event.player not in players:
+            return False
+        contains = filters.get("contains")
+        if contains is not None and contains not in event.message:
+            return False
+        pattern = filters.get("pattern")
+        if pattern is not None:
+            import re
+            if re.search(pattern, event.message) is None:
+                return False
+        return True
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                events = self._api.getChatEvents(category=self._category, consume=True)
+                self.last_error = None
+                for event in events:
+                    self._dispatch(event)
+            except Exception as error:  # keep listening after a network error
+                self.last_error = error
+            self._stop.wait(self._poll)
+
+    def _dispatch(self, event: ChatEvent):
+        with self._lock:
+            matched = False
+            alive = []
+            for filters, future in self._waiters:
+                if future.cancelled or future.done():
+                    continue
+                if self._matches(event, filters):
+                    future._set(event)
+                    matched = True
+                else:
+                    alive.append((filters, future))
+            self._waiters = alive
+
+            for filters, callback in list(self._handlers):
+                if self._matches(event, filters):
+                    matched = True
+                    try:
+                        callback(event)
+                    except Exception as error:
+                        self.last_error = error
+
+            if not matched:
+                self._inbox.append(event)
+
+            # Drop futures that were cancelled or timed out.
+            self._waiters = [(f, fut) for f, fut in self._waiters
+                             if not (fut.cancelled or fut.done())]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -392,6 +630,26 @@ class MinecraftAPI:
     def sendTitle(self, player: str, title: str, subtitle: str = ""):
         """Display an action-bar title to a player."""
         self._request("sendTitle", player=player, title=title, subtitle=subtitle)
+
+    def chat(self, *, poll_interval: float = 0.2,
+             category: Optional[str] = None,
+             history: int = 200) -> "ChatListener":
+        """Start a background chat reader. Returns a :class:`ChatListener`.
+
+        Simple blocking read (like ``input``)::
+
+            chat = mc.chat()
+            text = chat.read("Напишите имя", timeout=60)
+
+        Parallel waits::
+
+            steve = chat.wait(player="Steve")
+            alex = chat.wait(player="Alex")
+            mc.buildHouse(...)
+            print(steve.get(30), alex.get(30))
+        """
+        return ChatListener(self, poll_interval=poll_interval,
+                            category=category, history=history)
 
     # ══════════════════════════════════════════════════════════════════════════
     #  CHAT EVENTS  —  reading chat from the server
