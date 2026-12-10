@@ -1,7 +1,8 @@
-"""Compatibility shim for older imports.
+"""Backward-compatible alias for the legacy local import style.
 
-This project exposes the public API via pycraftide_lib, but some legacy code and
-examples still import the old module name ``craftcode_api`` directly.
+This module keeps older user code such as:
+    from craftcode_api import MinecraftAPI
+working after the library is installed via pip.
 """
 
 from pycraftide_lib.craftcode_api import *  # noqa: F401,F403

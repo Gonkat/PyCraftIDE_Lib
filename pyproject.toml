@@ -24,7 +24,7 @@ build-backend = "setuptools.build_meta"
 name = "pycraftide-lib"
 
 # PEP 440-compatible version
-version = "0.1.0"
+version = "0.1.2"
 
 description = "Python API for controlling Minecraft through PyCraftIDE"
 
